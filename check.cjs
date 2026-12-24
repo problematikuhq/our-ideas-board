@@ -3,7 +3,7 @@
 // node check.cjs <three@0.170 dir>  same flow with the 3D brain
 const {chromium}=require('playwright'),assert=require('assert'),http=require('http'),fs=require('fs');
 (async()=>{
-const three=process.argv[2],type={html:'text/html',js:'text/javascript',json:'application/json'};
+const three=process.argv[2],type={html:'text/html',js:'text/javascript',json:'application/json',woff2:'font/woff2'};
 const srv=http.createServer((q,r)=>{const f=__dirname+(q.url==='/'?'/index.html':q.url);if(!fs.existsSync(f))return r.writeHead(404).end();r.writeHead(200,{'content-type':type[f.split('.').pop()]});fs.createReadStream(f).pipe(r)}).listen(0);
 const b=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']}),p=await b.newPage({viewport:{width:1000,height:850},reducedMotion:'reduce'}),errs=[];
 await p.route('https://cdn.jsdelivr.net/**',r=>three?r.fulfill({path:three+'/'+r.request().url().split('0.170.0/')[1],contentType:'text/javascript'}):r.abort());
@@ -14,7 +14,9 @@ await p.addInitScript(()=>{
   const fire=()=>L.forEach(([c,f])=>f(snap(c)));
   const w=f=>async(...a)=>{if(window.fail)throw{code:'invalid_argument'};f(...a);fire()};
   const doc=k=>({set:w(d=>S[k]=d),update:w(d=>Object.assign(S[k],d)),delete:w(()=>delete S[k])});
-  window.claude={use:async()=>({doc,collection:c=>({add:async d=>{const id='id'+(++n);await doc(c+'/'+id).set(d);return{id}},onSnapshot:f=>{L.push([c,f]);setTimeout(()=>f(snap(c)))}})})};
+  // A pretend Claude: window.reply is what it says, window.asked is the last question.
+  const sample=async(q,o)=>{asked=q;if(window.failAsk)throw{code:failAsk};o.onText?.({text:reply.slice(0,9)});return{text:reply}};sample.json=async q=>{asked=q;if(window.failAsk)throw{code:failAsk};return reply};window.asked='';
+  window.claude={use:async k=>k==='sample'?sample:({doc,collection:c=>({add:async d=>{const id='id'+(++n);await doc(c+'/'+id).set(d);return{id}},onSnapshot:f=>{L.push([c,f]);setTimeout(()=>f(snap(c)))}})})};
 });
 await p.goto('http://localhost:'+srv.address().port);
 await p.waitForSelector('#add:not([disabled])');
@@ -71,5 +73,22 @@ await p.evaluate(()=>fail=false);await click('#i-id3');await click('#e0');await 
 const s=await st();assert(!s['ideas/id3']&&!s['links/id3_id4']&&s['links/id1_id2'],'delete removes the idea and only its links');
 await click('#n-dad');await p.fill('#f-name','Papa');await p.press('#f-name','Enter');await gone('#nm');assert.match(await p.innerText('#n-dad'),/Papa/);
 await p.fill('#q','photos');assert.equal(await p.locator('.it.idea').count(),1);await p.fill('#q','#audit');assert.equal(await p.locator('.it.idea').count(),1,'tags are searchable');
+await p.fill('#q','');
+// Claude's help: only real pairs of one idea each are offered, nothing is saved before a click, and its text is never page code
+const n=async t=>p.evaluate(t=>JSON.parse(asked.slice(asked.indexOf('Ideas: ')+7)).find(i=>i.title===t).n,t), links=async()=>Object.keys(await st()).filter(k=>k.startsWith('links/')).length, had=await links();
+await p.evaluate(()=>reply='nonsense');await click('#ask');await p.waitForSelector('#again');assert.match(await p.innerText('#panel .err'),/no new links/);
+const [caf,photo,hub,aud]=[await n('Weekend repair café'),await n('Script to sort photos'),await n('Hub'),await n('Audit <b>dashboard</b>')];
+await p.evaluate(r=>reply=r,[{a:hub,b:photo,why:'<img src=x onerror=alert(1)> try'},{a:photo,b:hub,why:'twice'},{a:hub,b:caf,why:'both mine'},{a:aud,b:photo,why:'already linked'},{a:99,b:'x'},null]);
+await click('#again');await p.waitForSelector('.sug');assert.equal(await p.locator('.sug').count(),1);assert.equal(await p.locator('#panel img').count(),0);assert.equal(await links(),had);
+await click('#t0');await p.waitForSelector('#t0[disabled]');assert.equal(await links(),had+1);await click('#close');
+await p.evaluate(()=>{failAsk='rate_limited'});await click('#i-id4');await click('#how');await p.waitForSelector('#again');assert.match(await p.innerText('.claude .err'),/Too many/);
+await p.evaluate(()=>{failAsk='';reply='Small.\n\n- [ ] Call <b>one</b> friend'});await click('#again');await p.waitForSelector('#keep');assert.equal(await p.locator('#ans b').count(),0);assert((await p.locator('#ans input').isDisabled()));
+assert.equal((await st())['ideas/id4'].body,'Neighbours bring broken things');await click('#keep');await p.waitForSelector('#how');assert.match((await st())['ideas/id4'].body,/^Neighbours bring broken things\n\n## How to start\nSmall\.\n\n- \[ \] Call/);
+// French: the words change, the saved type does not
+await click('#close');await click('#fr');assert.match(await p.innerText('#add'),/Nouvelle/);assert.match(await p.innerText('#n-me'),/Moi/);await add('dad','Cabane','maison');assert.equal(Object.values(await st()).find(i=>i.title==='Cabane').cat,'Home');assert.match(await p.innerText('#items'),/Maison/);
+await click('#how');await p.waitForSelector('#keep');assert.match(await p.evaluate(()=>asked),/in French/);
+// With motion on, a moving planet can still be clicked, and the language is remembered
+await p.emulateMedia({reducedMotion:'no-preference'});await p.reload();await p.waitForSelector('#add:not([disabled])');assert.match(await p.innerText('#add'),/Nouvelle/);await add('me','Fusée','Jeux');await add('dad','Lune','Jeux');await click('#close');await p.waitForTimeout(2500);
+const a1=await p.evaluate(()=>graphAt('id1'));await p.waitForTimeout(700);const a2=await p.evaluate(()=>graphAt('id1'));assert(Math.hypot(a1[0]-a2[0],a1[1]-a2[1])>.5,'planets move');await p.mouse.move(...a2);await p.waitForTimeout(400);await p.mouse.click(...await p.evaluate(()=>graphAt('id1')));assert.match(await p.innerText('#panel h2'),/Fusée/);
 assert.deepEqual(errs,[]);await b.close();srv.close();console.log('ok',three?'with 3D':'without 3D');
 })().catch(e=>{console.error(e);process.exit(1)});

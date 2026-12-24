@@ -99,7 +99,7 @@ outgoingLight+=clearcoatSpecularDirect*shade*1.1;
     [...S.types].sort((p,q)=>back(q)-back(p)).forEach((t,n,all)=>{
       const w=Math.PI*(.24+.52*(n+.5)/all.length), d=V(0,Math.cos(w),Math.sin(w)), p=d.clone().multiplyScalar(1/Math.hypot(d.y/88,d.z/66)+9), c=new T.Color(t.color); at[t.id]={p,n:d};
       const m=new T.Mesh(ball,new T.MeshBasicMaterial({color:c})); m.position.copy(p); m.scale.setScalar(2.6); const h=new T.Sprite(new T.SpriteMaterial({map:halo,color:c,blending:T.AdditiveBlending,depthWrite:false,opacity:.7})); h.position.copy(p); h.scale.setScalar(22); marks.add(m,h);
-      label('h'+t.name,'hub',esc(t.name),p,d,{cat:t.name});
+      label('h'+t.name,'hub',esc(t.text),p,d,{cat:t.name});
     });
     for(const l of S.links){
       const a=at[l.a], b=at[l.b]; if(!a||!b)continue; const on=!S.sel.length||S.sel.includes(l.a)||S.sel.includes(l.b), len=a.p.distanceTo(b.p), up=3+len*.07;
