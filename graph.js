@@ -30,6 +30,11 @@ function startGraph(app){
   const sky=()=>once('sky',()=>paint(360,220,(i,j)=>{const u=i/110,v=j/110,b=(v-1.75+u*.52+(fbm(u*1.3,v*1.3,2,3)-.5)*.7),band=Math.exp(-b*b*5),n=fbm(u*2.2,v*2.2,7),d=clip((fbm(u*3.1,v*3.1,19)-.45)*4),a=clip((n-.3)*1.7)*band*(1-d*.75),h=clip(n-.42)*.5;return[6+a*(70+n*90)+h*14,8+a*86+h*46,18+a*(150-n*70)+h*96,1]}));
   const stars=n=>once('stars'+n,()=>{const c=document.createElement('canvas');c.width=c.height=900;const g=c.getContext('2d');for(let i=0;i<(n?170:520);i++){const r=cell(i,n,1)**5,w=n?.7+r*1.5:.4+r*.7,t=cell(i,n,4);g.globalAlpha=.3+.7*cell(i,n,5);g.fillStyle=t<.2?'#ffd9b0':t<.45?'#bcd4ff':'#fff';g.beginPath();g.arc(cell(i,n,2)*900,cell(i,n,3)*900,w,0,TAU);g.fill()}return c});
 
+  // The same suns, planets and sky, for the brain view.
+  const small=(w,f)=>{const c=document.createElement('canvas');c.width=c.height=w;const g=c.getContext('2d');f((p,r,turn=0)=>{g.save();g.translate(w/2,w/2);g.rotate(turn);g.drawImage(p,-r,-r,r*2,r*2);g.restore()},g);return c};
+  const art={sun:color=>once('art'+color,()=>small(300,(p,g)=>{g.globalAlpha=.5;p(glow(color),150);g.globalAlpha=1;p(fire(color),150);g.globalAlpha=.7;p(fire(color),150,2);g.globalAlpha=1;p(sun(color),50)})),
+    planet:(who,id)=>once('art'+who+hash(id)%6,()=>small(220,p=>{p(planet(who,hash(id)%6),108);p(shade(),108,-2.3)}))};
+
   // --- Who goes where ---
   function sync(){
     const S=app.state(), old=new Map(nodes.map(n=>[n.id,n])), first=c=>Math.min(...S.ideas.filter(i=>i.cat===c).map(i=>i.at||0)), wide=innerWidth>innerHeight;
@@ -82,6 +87,8 @@ function startGraph(app){
     for(const n of [0,1]){const f=n?.09:.03, m=v=>((v%900)+900)%900, ox=m(-eye.x*f), oy=m(-eye.y*f); for(let a=ox-900;a<W;a+=900)for(let b=oy-900;b<H;b+=900)x.drawImage(stars(n),a,b)}
     for(let i=0;i<22;i++){const r=3+cell(i,8,1)*5;x.globalAlpha=calm?.7:.55+.45*Math.sin(time*(.5+cell(i,8,2))+i*9);pic(glow(i%3?'#dbe8ff':'#ffe2c0'),cell(i,8,3)*W,cell(i,8,4)*H,r)} x.globalAlpha=1;
   }
+  // Behind the brain the sky stands still, so it is drawn once per window size.
+  const still=()=>{const d=Math.min(devicePixelRatio,2);cv.width=Math.round(innerWidth*d);cv.height=Math.round(innerHeight*d);x.setTransform(d,0,0,d,0,0);back(innerWidth,innerHeight)};
   const bend=(a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1];return[(a[0]+b[0])/2+dy*.16,(a[1]+b[1])/2-Math.abs(dx)*.16]};
   function draw(){
     const d=Math.min(devicePixelRatio,2), W=innerWidth, H=innerHeight, S=app.state();
@@ -149,6 +156,6 @@ function startGraph(app){
   };
   cv.addEventListener('pointerup',up); cv.addEventListener('pointercancel',up); cv.addEventListener('pointerleave',()=>{hover=mouse=null;wake()});
   cv.addEventListener('wheel',e=>{e.preventDefault();zoom(e.clientX,e.clientY,Math.exp(-e.deltaY*(e.ctrlKey?.01:.0015)))},{passive:false});
-  addEventListener('resize',wake); document.fonts?.ready.then(wake);
-  return{sync,wake,fly(to){goal=to;wake()},show(v){on=v;wake()},where:id=>by(id)&&put(by(id))};
+  addEventListener('resize',()=>on?wake():still()); document.fonts?.ready.then(wake);
+  return{sync,wake,fly(to){goal=to;wake()},art,show(v){on=v;v?wake():still()},where:id=>by(id)&&put(by(id))};
 }

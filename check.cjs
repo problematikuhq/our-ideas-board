@@ -59,7 +59,10 @@ assert.deepEqual(own.map(String).sort(),rows.map(String).sort());assert(!Object.
 await click('#close');await p.waitForTimeout(1500);await p.mouse.click(...await p.evaluate(()=>graphAt('#Code')));assert.equal(await p.innerText('#panel h2'),'Code','a type dot opens its type');
 // The brain
 await click('#m-brain');
-if(three){await p.waitForFunction(()=>window.brainReady,null,{timeout:25000});await click('#close');assert.equal(await p.locator('.lb[data-id]').count(),6,'every idea is on the brain');await p.waitForSelector('.lb[data-id]:not(.off)')}
+if(three){await p.waitForFunction(()=>window.brainReady,null,{timeout:25000});await click('#close');assert.equal(await p.locator('.lb[data-id]').count(),6,'every idea is on the brain');await p.waitForSelector('.lb[data-id]:not(.off)');
+  // A planet or a sun on the brain opens its idea or its type
+  await p.waitForTimeout(600);await p.mouse.click(...await p.evaluate(()=>brainAt('#Business')));assert.equal(await p.innerText('#panel h2'),'Business');await click('#close');await p.waitForTimeout(600);
+  const vis=await p.evaluate(()=>document.querySelector('.lb[data-id]:not(.off)').dataset.id);await p.mouse.click(...await p.evaluate(i=>brainAt(i),vis));assert(await p.locator('#i-'+vis+'.on').count(),'the planet opens its idea');await click('#close')}
 else await p.waitForFunction(()=>/could not load/.test(document.getElementById('load').textContent));
 await click('[data-cat=Code]');assert.match(await p.innerText('#panel .fact'),/Prefrontal cortex/);assert.equal(await p.locator('#panel .row').count(),4);await click('#m-graph');
 await click('#i-id3');await click('#cmp');await click('#i-id4');assert.match(await p.innerText('#panel .pair>div:first-child'),/^Me/,'left hemisphere is on the left');

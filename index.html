@@ -5,10 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 @font-face{font-family:Outfit;src:url(outfit.woff2) format("woff2");font-weight:100 900;font-display:swap}
-:root{color-scheme:dark;--a:#ffcf33;--b:#86c5ff;--thread:#ff6b81;--claude:#ff9a76;--soft:#a8afbf;--ink:#eef0f5;--line:rgba(255,255,255,.13);--glass:rgba(9,12,22,.88);--on:rgba(255,255,255,.17);--pane:clamp(340px,36vw,580px)}
+:root{color-scheme:dark;--a:#ffcf33;--b:#86c5ff;--thread:#fff;--claude:#ff9a76;--soft:#a8afbf;--ink:#eef0f5;--line:rgba(255,255,255,.13);--glass:rgba(9,12,22,.95);--on:rgba(255,255,255,.17);--pane:clamp(340px,36vw,580px)}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;overflow:hidden;background:#05070f;color:var(--ink);font:16px/1.5 Outfit,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-body.brain{background:radial-gradient(ellipse at 50% 45%,#241317,#0b080c 55%,#040305)}
 [hidden]{display:none!important}
 canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}canvas.drag{cursor:grabbing}
 .glass{background:var(--glass);border:1px solid var(--line);border-radius:20px}
@@ -43,11 +42,11 @@ i.dot{flex:none;width:10px;height:10px;border-radius:50%;background:radial-gradi
 .name{font-weight:600}.name.me{color:var(--a)}.name.dad{color:var(--b)}
 #why-form{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}#why-form label{flex:1 1 100%}
 #bar{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:5px;padding:6px;z-index:2;flex-wrap:wrap;justify-content:center;border-radius:18px}#bar button{white-space:nowrap;background:none}#bar button:not([aria-pressed=true]):hover{background:rgba(255,255,255,.1)}#bar [aria-pressed=true]{background:#fff;color:#0a0d17;font-weight:600}
-body:not(.brain) :is(#gl,#labels,#load,#credits),.brain #net{display:none!important}.lb.hub{background:none;font-size:16px;font-weight:700;text-shadow:0 0 6px #000,0 0 3px #000}
+body:not(.brain) :is(#gl,#labels,#load,#credits){display:none!important}.lb.hub{background:none;font-size:16px;font-weight:600;padding:3px 0;text-shadow:0 0 3px #04060e,0 0 3px #04060e,0 0 3px #04060e,0 0 5px #04060e}
 #help{font-size:13px;color:var(--soft)}#help a{color:inherit}#help summary{cursor:pointer}#help pre{max-height:40vh;overflow:auto;white-space:pre-wrap;text-align:start;font-size:13px}
 #labels{position:fixed;inset:0;overflow:hidden;pointer-events:none}
-.lb{position:absolute;left:0;top:0;min-height:0;padding:3px 9px 3px 7px;border-radius:20px;background:rgba(8,6,10,.66);font-size:14px;max-width:210px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:auto;will-change:transform}
-.lb:hover{background:#000}.lb i{display:inline-block;margin-right:6px}.lb.on{background:var(--thread);color:#2a0209;font-weight:600}.lb.side{background:none;font-size:17px;font-weight:600;text-shadow:0 0 6px #000,0 0 3px #000}.lb.reg{background:none;color:#fff;font-weight:600;text-shadow:0 0 6px #000,0 0 3px #000}
+.lb{position:absolute;left:0;top:0;min-height:0;padding:3px 9px 3px 7px;border-radius:20px;background:rgba(9,12,22,.74);font-size:14px;max-width:210px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:auto;will-change:transform}
+.lb:hover{background:#000}.lb i{display:inline-block;margin-right:6px}.lb.on{background:var(--thread);color:#0a0d17;font-weight:600}.lb.side{background:none;font-size:17px;font-weight:600;text-shadow:0 0 6px #000,0 0 3px #000}.lb.reg{background:none;color:#fff;font-weight:600;text-shadow:0 0 6px #000,0 0 3px #000}
 .lb.off{visibility:hidden}
 #load{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:220px;text-align:center;pointer-events:none}#load i{display:block;height:3px;margin-top:10px;background:var(--thread);width:0}
 #empty{position:fixed;top:50%;transform:translate(-50%,-55%);width:min(420px,calc(100vw - 32px));text-align:center;text-shadow:0 0 14px #000}#empty h2{font-size:38px}#empty p{color:#d5d9e3;margin:14px 0 20px}.brain #empty{display:none}
@@ -281,7 +280,7 @@ let loading=null;
 function setMode(m){
   mode=m; for(const k in views)views[k].show(k===m); render(); view()?.fly(sel.length?'sel':cat?'cat':'all');
   // The brain is a 5 MB download, so it loads the first time it is opened. The notes work without it.
-  if(m==='brain')loading??=startBrain({...app,openRegion:r=>{const c=allCats().find(c=>regions()[c]===r);if(c)openCat(c)}})
+  if(m==='brain')loading??=startBrain({...app,art:views.graph.art,openRegion:r=>{const c=allCats().find(c=>regions()[c]===r);if(c)openCat(c)}})
     .then(v=>{views.brain=v;setMode(mode)},e=>{console.warn(e);loading=null;$('load').textContent=t('The 3D brain could not load here. The ideas view still works.')});
 }
 const app={state:()=>({ideas,links:edges,ghosts,types:allCats().map(c=>({id:'#'+c,name:c,text:catName(c),color:tint(c)})),names:{me:nm('me'),dad:nm('dad')},hints:ask?.kind==='links'&&!sel.length?ask.list:[],sel,cat,regions:regions(),hit}),pick,openCat:c=>openCat(c),create,free};
