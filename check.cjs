@@ -1,12 +1,9 @@
 // Self-check with an in-memory stand-in for the shared store.
-// node check.cjs                    notes and graph only, 3D library blocked
-// node check.cjs <three@0.170 dir>  same flow with the 3D brain
 const {chromium}=require('playwright'),assert=require('assert'),http=require('http'),fs=require('fs');
 (async()=>{
-const three=process.argv[2],type={html:'text/html',js:'text/javascript',json:'application/json',woff2:'font/woff2'};
+const type={html:'text/html',js:'text/javascript',woff2:'font/woff2'};
 const srv=http.createServer((q,r)=>{const f=__dirname+(q.url==='/'?'/index.html':q.url);if(!fs.existsSync(f))return r.writeHead(404).end();r.writeHead(200,{'content-type':type[f.split('.').pop()]});fs.createReadStream(f).pipe(r)}).listen(0);
-const b=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']}),p=await b.newPage({viewport:{width:1000,height:850},reducedMotion:'reduce'}),errs=[];
-await p.route('https://cdn.jsdelivr.net/**',r=>three?r.fulfill({path:three+'/'+r.request().url().split('0.170.0/')[1],contentType:'text/javascript'}):r.abort());
+const b=await chromium.launch(),p=await b.newPage({viewport:{width:1000,height:850},reducedMotion:'reduce'}),errs=[];
 p.on('pageerror',e=>errs.push(e.message));
 await p.addInitScript(()=>{
   const S={},L=[];let n=0;window.S=S;
@@ -57,15 +54,8 @@ await p.keyboard.press('Control+k');await p.keyboard.type('photos');await p.keyb
 const own=await p.evaluate(()=>graphLinks().filter(l=>l.a[0]==='#').map(l=>[l.a.slice(1),l.b])), rows=Object.entries(await st()).filter(([k])=>k.startsWith('ideas/')).map(([k,d])=>[d.cat,k.slice(6)]);
 assert.deepEqual(own.map(String).sort(),rows.map(String).sort());assert(!Object.keys(await st()).some(k=>k.startsWith('links/')));
 await click('#close');await p.waitForTimeout(1500);await p.mouse.click(...await p.evaluate(()=>graphAt('#Code')));assert.equal(await p.innerText('#panel h2'),'Code','a type dot opens its type');
-// The brain
-await click('#m-brain');
-if(three){await p.waitForFunction(()=>window.brainReady,null,{timeout:25000});await click('#close');assert.equal(await p.locator('.lb[data-id]').count(),6,'every idea is on the brain');await p.waitForSelector('.lb[data-id]:not(.off)');
-  // A planet or a sun on the brain opens its idea or its type
-  await p.waitForTimeout(600);await p.mouse.click(...await p.evaluate(()=>brainAt('#Business')));assert.equal(await p.innerText('#panel h2'),'Business');await click('#close');await p.waitForTimeout(600);
-  const vis=await p.evaluate(()=>document.querySelector('.lb[data-id]:not(.off)').dataset.id);await p.mouse.click(...await p.evaluate(i=>brainAt(i),vis));assert(await p.locator('#i-'+vis+'.on').count(),'the planet opens its idea');await click('#close')}
-else await p.waitForFunction(()=>/could not load/.test(document.getElementById('load').textContent));
-await click('[data-cat=Code]');assert.match(await p.innerText('#panel .fact'),/Prefrontal cortex/);assert.equal(await p.locator('#panel .row').count(),4);await click('#m-graph');
-await click('#i-id3');await click('#cmp');await click('#i-id4');assert.match(await p.innerText('#panel .pair>div:first-child'),/^Me/,'left hemisphere is on the left');
+await click('[data-cat=Code]');assert.equal(await p.locator('#panel .row').count(),4);
+await click('#i-id3');await click('#cmp');await click('#i-id4');assert.match(await p.innerText('#panel .pair>div:first-child'),/^Me/,'your idea is on the left');
 await p.fill('#why','Same room, same tools');await click('#link');await p.waitForSelector('#unlink');assert.equal((await st())['links/id3_id4'].why,'Same room, same tools');
 await click('#close');assert(await p.locator('#panel').isHidden());await click('#i-id2');await click('#cmp');await click('#i-id1');await click('#link');await p.waitForSelector('#unlink');
 await p.setViewportSize({width:360,height:740});assert(await p.evaluate(()=>document.documentElement.scrollWidth<=360),'no sideways scroll');await p.setViewportSize({width:1000,height:850});await click('#close');
@@ -93,5 +83,5 @@ await click('#how');await p.waitForSelector('#keep');assert.match(await p.evalua
 // With motion on, a moving planet can still be clicked, and the language is remembered
 await p.emulateMedia({reducedMotion:'no-preference'});await p.reload();await p.waitForSelector('#add:not([disabled])');assert.match(await p.innerText('#add'),/Nouvelle/);await add('me','Fusée','Jeux');await add('dad','Lune','Jeux');await click('#close');await p.waitForTimeout(2500);
 const a1=await p.evaluate(()=>graphAt('id1'));await p.waitForTimeout(700);const a2=await p.evaluate(()=>graphAt('id1'));assert(Math.hypot(a1[0]-a2[0],a1[1]-a2[1])>.5,'planets move');await p.mouse.move(...a2);await p.waitForTimeout(400);await p.mouse.click(...await p.evaluate(()=>graphAt('id1')));assert.match(await p.innerText('#panel h2'),/Fusée/);
-assert.deepEqual(errs,[]);await b.close();srv.close();console.log('ok',three?'with 3D':'without 3D');
+assert.deepEqual(errs,[]);await b.close();srv.close();console.log('ok');
 })().catch(e=>{console.error(e);process.exit(1)});
