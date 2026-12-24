@@ -1,16 +1,18 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Our ideas board</title>
-<meta name="claude:search" content="A shared idea board for two people that looks like outer space. Each type of idea, such as code or business, is a glowing sun and its ideas are planets moving slowly around it, yellow for one person and blue for the other. Click a planet to read the idea, compare two side by side, and link them. Claude can suggest links between both people's ideas or first steps for one. English and French. Also: mind map, idea tracker, second brain.">
+<meta name="claude:search" content="A shared idea board for two people set in real 3D outer space. Each type of idea, such as code or business, is a glowing sun and its ideas are realistic planets orbiting it, warm ones for one person and blue ones for the other. Drag to look around, fly closer, click a planet to land on it and read the idea, compare two side by side, and link them. Claude can suggest links between both people's ideas or first steps for one. English and French. Also: mind map, idea tracker, second brain.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 @font-face{font-family:Outfit;src:url(outfit.woff2) format("woff2");font-weight:100 900;font-display:swap}
-:root{color-scheme:dark;--a:#ffcf33;--b:#86c5ff;--claude:#ff9a76;--soft:#a8afbf;--ink:#eef0f5;--line:rgba(255,255,255,.13);--glass:rgba(9,12,22,.95);--on:rgba(255,255,255,.17);--pane:clamp(340px,36vw,580px)}
+:root{color-scheme:dark;--a:#ffcf33;--b:#86c5ff;--claude:#ff9a76;--soft:#a8afbf;--ink:#eef0f5;--line:rgba(255,255,255,.13);--glass:rgba(10,14,22,.72);--on:rgba(255,255,255,.17);--pane:clamp(340px,36vw,580px)}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;overflow:hidden;background:#05070f;color:var(--ink);font:16px/1.5 Outfit,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 [hidden]{display:none!important}
-canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}canvas.drag{cursor:grabbing}
-.glass{background:var(--glass);border:1px solid var(--line);border-radius:20px}
+#space{position:fixed;inset:0;overflow:hidden;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}#space.drag{cursor:grabbing!important}#net{display:block;width:100%;height:100%}
+.lb{position:absolute;left:0;top:0;min-height:0;padding:1px 6px;border:0;border-radius:8px;background:none;color:#eef1f7;font-size:14px;line-height:1.4;white-space:nowrap;text-shadow:0 0 5px #000,0 0 3px #000,0 1px 2px #000;will-change:transform}.lb:hover{background:none;text-decoration:underline;text-underline-offset:3px}.lb i{display:inline-block;width:8px;height:8px;margin-inline-end:6px;vertical-align:1px}.lb.hub{font-size:18px;font-weight:600}.lb.ghost{font-size:13px;color:#b4bac6}.lb.on{font-size:17px;font-weight:600;color:#fff}
+#flat{position:fixed;bottom:22px;transform:translateX(-50%);width:min(380px,calc(100vw - 32px));margin:0;text-align:center;color:#d5d9e3}
+.glass{background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:20px}
 h1,h2,h3{margin:0;line-height:1.1;font-weight:600;overflow-wrap:anywhere}h1{font-size:23px}h2{font-size:32px}h3{font-size:22px}
 button,input,textarea{font:inherit;color:inherit}
 button{min-height:40px;padding:7px 15px;border:1px solid transparent;border-radius:12px;background:rgba(255,255,255,.1);cursor:pointer}
@@ -23,7 +25,7 @@ button.text{background:none;text-decoration:underline;text-underline-offset:3px;
 input,textarea{width:100%;min-height:44px;font-size:16px;padding:9px 13px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.07)}::placeholder{color:var(--soft);opacity:1}
 #list{position:fixed;left:14px;top:14px;bottom:14px;width:276px;display:flex;flex-direction:column;gap:11px;padding:18px 16px 14px;z-index:2}
 #head{display:flex;align-items:center;gap:8px}#head h1{flex:1}#lang{display:flex;background:rgba(255,255,255,.08);border-radius:10px}#lang button{min-height:32px;padding:2px 9px;font-size:14px;border-radius:10px;background:none;color:var(--soft)}#lang [aria-pressed=true]{background:var(--on);color:#fff}
-#do{display:grid;gap:8px}#add,#first{min-height:46px}#names{display:flex;gap:2px 16px;flex-wrap:wrap}#names button{display:flex;gap:8px;align-items:center;background:none;padding:0;min-height:34px;color:#cfd4df;font-size:15px}#names button:hover{color:#fff;text-decoration:underline}
+#do{display:grid;gap:8px}#add,#first{min-height:46px}#credit{margin:0;color:var(--soft);font-size:13px;line-height:1.35}#credit a{color:inherit}#names{display:flex;gap:2px 16px;flex-wrap:wrap}#names button{display:flex;gap:8px;align-items:center;background:none;padding:0;min-height:34px;color:#cfd4df;font-size:15px}#names button:hover{color:#fff;text-decoration:underline}
 #by,#types{display:flex;flex-wrap:wrap;gap:8px}#types{margin:6px 0 8px}#types button{min-height:38px;border-radius:19px;font-weight:400}#types .on{background:#fff;color:#0a0d17}#by button{flex:1}
 #msg{margin:0;color:#ffb3bf;font-weight:500}
 #items{flex:1;overflow:auto;scrollbar-width:thin;margin-inline:-8px}
@@ -48,10 +50,11 @@ dialog::backdrop{background:#0007}dialog form{display:grid;gap:14px}
 @media(prefers-reduced-motion:reduce){.busy::after{animation:none}}
 @media(max-width:760px){
 #list{left:0;right:0;top:0;bottom:auto;width:auto;border-width:0 0 1px;border-radius:0 0 18px 18px;padding:10px 14px;gap:8px}h1{font-size:19px}h2{font-size:27px}#do{display:flex}#do button{flex:1 1 auto;padding-inline:10px;min-height:44px}
-#items{display:flex;overflow-x:auto;scrollbar-width:none}.it{width:auto;flex:none;white-space:nowrap;min-height:40px}.it.cat{margin:0}.it.idea{display:none}.find .it.idea{display:flex;padding-left:8px}.find .it.cat{display:none}#names{display:none}
-#panel{left:0;right:0;top:0;bottom:0;width:auto;padding:12px 18px 24px;border-width:0;border-radius:0;z-index:3;background:#0a0d17}.comparing #panel{top:auto;height:30%;border-top-width:1px}#ed{width:100%;height:100%;margin:0;padding:14px 18px;border:0;border-radius:0}}
+#items{display:flex;overflow-x:auto;scrollbar-width:none}.it{width:auto;flex:none;white-space:nowrap;min-height:40px}.it.cat{margin:0}.it.idea{display:none}.find .it.idea{display:flex;padding-left:8px}.find .it.cat{display:none}#names,.open #credit{display:none}#credit{font-size:13px}
+#panel{left:0;right:0;top:0;bottom:0;width:auto;padding:12px 18px 24px;border-width:0;border-radius:0;z-index:3;background:rgba(8,11,20,.94)}.comparing #panel{top:auto;height:30%;border-top-width:1px}#ed{width:100%;height:100%;margin:0;padding:14px 18px;border:0;border-radius:0}}
 </style></head><body>
-<canvas id="net" aria-label="Ideas as planets around their type. Every idea is also in the list."></canvas>
+<div id="space"><canvas id="net" role="img" aria-label="Ideas as planets around their type. Every idea is also in the list."></canvas><div id="tags" aria-hidden="true"></div></div>
+<p id="flat" role="status" data-t="Loading the 3D space…"></p>
 <div id="empty" hidden><h2 data-t="What's your first idea?"></h2><p data-t="Write it down, pick a type, and it becomes a planet here."></p><button class="go" id="first" data-add data-t="+ New idea"></button></div>
 <nav id="list" class="glass" aria-label="Ideas">
 <div id="head"><h1 data-t="Our ideas"></h1><div id="lang" role="group" aria-label="Language / Langue"><button id="en" data-lang="en" lang="en" title="English">EN</button><button id="fr" data-lang="fr" lang="fr" title="Français">FR</button></div></div>
@@ -60,6 +63,7 @@ dialog::backdrop{background:#0007}dialog form{display:grid;gap:14px}
 <input id="q" type="search" data-tp="Search">
 <div id="items"></div>
 <div id="names"></div>
+<p id="credit"><span data-t="Planet pictures"></span>: <a href="https://www.solarsystemscope.com/textures/" target="_blank" rel="noopener">Solar System Scope</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, <span data-t="edited"></span></p>
 </nav>
 <section id="panel" class="glass" aria-label="Idea" tabindex="-1" hidden></section>
 
@@ -79,12 +83,13 @@ dialog::backdrop{background:#0007}dialog form{display:grid;gap:14px}
 <div class="acts"><button class="go" data-t="Save name"></button><button type="button" id="nm-cancel" data-t="Cancel"></button></div>
 </form></dialog>
 
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <script src="graph.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i), PRESETS=['Code','Business','Design','Games','Home','Other'];
 // The English text is the key; a line missing here shows in English.
-const FR={'Our ideas':'Nos idées','+ New idea':'+ Nouvelle idée','Search':'Chercher','Ask Claude for links':'Demander à Claude','Whose idea?':"L'idée de qui ?",'Idea':'Idée','Details (optional)':'Détails (facultatif)','Link to':'Lier à','Type':'Type','Or write a new type':'Ou écris un nouveau type','Save':'Enregistrer','Cancel':'Annuler','Delete':'Supprimer','Change name':'Changer le nom','Name':'Nom','Save name':'Enregistrer le nom',"What's your first idea?":'Quelle est ta première idée ?','Write it down, pick a type, and it becomes a planet here.':'Écris-la, choisis un type, et elle devient une planète ici.',
+const FR={'Loading the 3D space…':"Chargement de l'espace 3D…",'Planet pictures':'Images des planètes','edited':'modifiées','The 3D space could not load here. Your ideas are still in the list.':"L'espace 3D n'a pas pu se charger ici. Tes idées sont toujours dans la liste.",'Our ideas':'Nos idées','+ New idea':'+ Nouvelle idée','Search':'Chercher','Ask Claude for links':'Demander à Claude','Whose idea?':"L'idée de qui ?",'Idea':'Idée','Details (optional)':'Détails (facultatif)','Link to':'Lier à','Type':'Type','Or write a new type':'Ou écris un nouveau type','Save':'Enregistrer','Cancel':'Annuler','Delete':'Supprimer','Change name':'Changer le nom','Name':'Nom','Save name':'Enregistrer le nom',"What's your first idea?":'Quelle est ta première idée ?','Write it down, pick a type, and it becomes a planet here.':'Écris-la, choisis un type, et elle devient une planète ici.',
 'Me':'Moi','Dad':'Papa','Code':'Code','Business':'Business','Design':'Design','Games':'Jeux','Home':'Maison','Other':'Autre','Change this name':'Changer ce nom','Nothing found.':'Rien trouvé.','No ideas yet.':"Pas encore d'idées.",'Edit':'Modifier','Close':'Fermer','Add':'Ajouter','No details yet.':'Pas encore de détails.','Nothing here yet':"Rien ici pour l'instant",'Linked ideas':'Idées liées','Now click another idea':'Clique maintenant sur une autre idée','Compare or link with another idea':'Comparer ou lier avec une autre idée','Compare':'Comparer','How do they connect? (optional)':'Quel est le lien entre elles ? (facultatif)','Save link note':'Enregistrer la note','Link these ideas':'Lier ces idées','Unlink':'Supprimer le lien','Not written yet. Click to create it.':'Pas encore écrite. Clique pour la créer.',
 'Edit idea':"Modifier l'idée",'New idea':'Nouvelle idée','Discard changes?':'Abandonner les changements ?','Really delete it?':'Vraiment supprimer ?','Now click the idea to put beside this one.':"Clique sur l'idée à mettre à côté de celle-ci.",'Give the idea a name and a type.':"Donne un nom et un type à l'idée.",'You have an unsaved idea. Save or empty it first, then click the link again.':"Tu as une idée non enregistrée. Enregistre-la ou vide-la d'abord, puis reclique sur le lien.",'This idea was changed somewhere else while you were editing. Copy anything you need, or save again to replace that version.':"Cette idée a été changée ailleurs pendant que tu l'écrivais. Copie ce qu'il te faut, ou enregistre encore pour remplacer l'autre version.",
 "Not saved. This account can look but not write: the board's owner needs to give it Editor access.":"Pas enregistré. Ce compte peut lire mais pas écrire : le propriétaire du tableau doit lui donner l'accès Éditeur.",'Not saved. The storage is full: delete some old ideas first.':"Pas enregistré. L'espace est plein : supprime d'abord de vieilles idées.",'Not saved. Check your connection and try again.':'Pas enregistré. Vérifie ta connexion et réessaie.','Opening your notebooks…':'Ouverture de vos carnets…',"Can't reach your ideas yet. Still trying…":'Vos idées ne répondent pas encore. Nouvel essai…','Sign in to claude.ai to open these notebooks.':'Connecte-toi à claude.ai pour ouvrir ces carnets.','Lost the connection to your notebooks. Reopen the page to reconnect.':'Connexion aux carnets perdue. Rouvre la page pour te reconnecter.',
@@ -168,7 +173,7 @@ function render(){
   if(inP&&!$('panel').hidden&&document.activeElement===document.body)$('panel').focus({preventScroll:true});
 }
 
-const place=()=>$('empty').style.left=innerWidth/2+(innerWidth<761?0:free().x)+'px';
+const place=()=>$('empty').style.left=$('flat').style.left=innerWidth/2+(innerWidth<761?0:free().x)+'px';
 function panel(){
   const P=$('panel'), [a,b]=sel.map(get).sort((x,y)=>(x?.by==='dad')-(y?.by==='dad'));
   const seek=!a&&!cat&&ask?.kind==='links'; P.hidden=!a&&!cat&&!seek; if(P.hidden)return void(P.innerHTML='');
@@ -353,7 +358,9 @@ async function start(s){
   const hot=window.claude?.hot;
   hot?.snapshot?.(()=>({sel,cat,why,q:$('q').value,edit,open:$('ed').open,form:['f-title','f-body','f-cat'].map(i=>$(i).value)}));
   if(s?.form){({sel,cat,why,edit}=s);$('q').value=s.q;['f-title','f-body','f-cat'].forEach((i,n)=>$(i).value=s.form[n]);if(s.open)showEd()}
-  let l; try{l=localStorage.getItem('lang')}catch{} speak(l||(navigator.language||'').slice(0,2)); space=startGraph(app); window.graphAt=space.where; window.graphLinks=()=>edges; render(); space.fly(sel.length?'sel':cat?'cat':'all');
+  let l; try{l=localStorage.getItem('lang')}catch{} speak(l||(navigator.language||'').slice(0,2)); window.graphLinks=()=>edges; render();
+  // The notes work without the 3D view, so nothing waits for it.
+  startGraph(app).then(s=>{$('flat').hidden=true;space=s;window.graphAt=s.where;s.fly(sel.length?'sel':cat?'cat':'all')},e=>{console.warn(e);$('flat').textContent=t($('flat').dataset.t='The 3D space could not load here. Your ideas are still in the list.');$('space').hidden=true});
   const timer=setTimeout(()=>say("Can't reach your ideas yet. Still trying…"),10000);
   window.claude?.use?.('sample').then(v=>{sample=v;render()},()=>{});
   db=await window.claude?.use?.('db');

@@ -1,3 +1,12 @@
+Planet, sun and Milky Way pictures (tex/)
+
+By Solar System Scope, https://www.solarsystemscope.com/textures/, based on NASA data.
+Licensed under Creative Commons Attribution 4.0 International, https://creativecommons.org/licenses/by/4.0/
+Changes: all pictures were resized; sky.jpg was softened and recolored; haumea.jpg was recolored.
+
+
+===========================================================
+
 Outfit typeface (outfit.woff2)
 
 Copyright 2021 The Outfit Project Authors (https://github.com/Outfitio/Outfit-Fonts)

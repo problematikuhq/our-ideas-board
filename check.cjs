@@ -1,9 +1,12 @@
 // Self-check with an in-memory stand-in for the shared store.
+// node check.cjs                    the notes alone, with the 3D library blocked
+// node check.cjs <three@0.170 dir>  the same with the 3D space
 const {chromium}=require('playwright'),assert=require('assert'),http=require('http'),fs=require('fs');
 (async()=>{
-const type={html:'text/html',js:'text/javascript',woff2:'font/woff2'};
+const three=process.argv[2], type={html:'text/html',js:'text/javascript',woff2:'font/woff2',jpg:'image/jpeg',png:'image/png'};
 const srv=http.createServer((q,r)=>{const f=__dirname+(q.url==='/'?'/index.html':q.url);if(!fs.existsSync(f))return r.writeHead(404).end();r.writeHead(200,{'content-type':type[f.split('.').pop()]});fs.createReadStream(f).pipe(r)}).listen(0);
-const b=await chromium.launch(),p=await b.newPage({viewport:{width:1000,height:850},reducedMotion:'reduce'}),errs=[];
+const b=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']}),p=await b.newPage({viewport:{width:1000,height:850},reducedMotion:'reduce'}),errs=[];
+await p.route('https://cdn.jsdelivr.net/**',r=>three?r.fulfill({path:three+'/'+r.request().url().split('0.170.0/')[1],contentType:'text/javascript'}):r.abort());
 p.on('pageerror',e=>errs.push(e.message));
 await p.addInitScript(()=>{
   const S={},L=[];let n=0;window.S=S;
@@ -17,6 +20,7 @@ await p.addInitScript(()=>{
 });
 await p.goto('http://localhost:'+srv.address().port);
 await p.waitForSelector('#add:not([disabled])');
+if(three)await p.waitForFunction(()=>window.graphAt,null,{timeout:20000});else await p.waitForFunction(()=>/could not load|pas pu/.test(document.getElementById('flat').textContent));
 const click=s=>p.evaluate(s=>document.querySelector(s).click(),s), gone=s=>p.waitForSelector(s,{state:'hidden'});
 const st=()=>p.evaluate(()=>S);
 const add=async(who,t,c,body='')=>{await click('#add');await click('#by-'+who);await p.fill('#f-title',t);await p.fill('#f-cat',c);await p.fill('#f-body',body);await click('#save');await gone('#ed')};
@@ -48,12 +52,14 @@ await p.evaluate(()=>claude.use('db').then(d=>d.doc('ideas/id3').update({body:'t
 await click('#cancel');if(await p.locator('#ed').isVisible())await click('#cancel');await gone('#ed');
 // Unwritten link creates the note; graph click opens one; quick switcher
 await click('#i-id5');await click(N+'button.ghost');assert.equal(await p.inputValue('#f-title'),'Unwritten');await click('#save');await gone('#ed');assert.equal(await p.locator('[data-open=id5]').count(),1);
-await click('#close');await p.waitForTimeout(2500);const at=await p.evaluate(()=>window.graphAt('id5'));await p.mouse.click(...at);assert.match(await p.innerText('#panel h2'),/Hub/,'a graph dot opens its note');
+if(three){await click('#close');await p.waitForTimeout(1500);await p.mouse.click(...await p.evaluate(()=>window.graphAt('id5')));assert.match(await p.innerText('#panel h2'),/Hub/,'a planet opens its note')}
 await p.keyboard.press('Control+k');await p.keyboard.type('photos');await p.keyboard.press('Enter');assert.match(await p.innerText('#panel h2'),/Script to sort/);await p.fill('#q','');
 // Every type has its own dot with one line to each of its ideas, and none of it is saved
 const own=await p.evaluate(()=>graphLinks().filter(l=>l.a[0]==='#').map(l=>[l.a.slice(1),l.b])), rows=Object.entries(await st()).filter(([k])=>k.startsWith('ideas/')).map(([k,d])=>[d.cat,k.slice(6)]);
 assert.deepEqual(own.map(String).sort(),rows.map(String).sort());assert(!Object.keys(await st()).some(k=>k.startsWith('links/')));
-await click('#close');await p.waitForTimeout(1500);await p.mouse.click(...await p.evaluate(()=>graphAt('#Code')));assert.equal(await p.innerText('#panel h2'),'Code','a type dot opens its type');
+if(three){await click('#close');await p.waitForTimeout(1500);await p.mouse.click(...await p.evaluate(()=>graphAt('#Code')));assert.equal(await p.innerText('#panel h2'),'Code','a sun opens its type');
+  // Looking around is not a click
+  await click('#close');await p.waitForTimeout(800);const o=await p.evaluate(()=>graphAt('id5'));await p.mouse.move(...o);await p.mouse.down();await p.mouse.move(o[0]+90,o[1]+20,{steps:4});await p.mouse.up();await p.waitForTimeout(600);assert(await p.locator('#panel').isHidden());assert(Math.hypot(...await p.evaluate(o=>graphAt('id5').map((v,i)=>v-o[i]),o))>5,'dragging turns the view')}
 await click('[data-cat=Code]');assert.equal(await p.locator('#panel .row').count(),4);
 await click('#i-id3');await click('#cmp');await click('#i-id4');assert.match(await p.innerText('#panel .pair>div:first-child'),/^Me/,'your idea is on the left');
 await p.fill('#why','Same room, same tools');await click('#link');await p.waitForSelector('#unlink');assert.equal((await st())['links/id3_id4'].why,'Same room, same tools');
@@ -82,6 +88,6 @@ await click('#close');await click('#fr');assert.match(await p.innerText('#add'),
 await click('#how');await p.waitForSelector('#keep');assert.match(await p.evaluate(()=>asked),/in French/);
 // With motion on, a moving planet can still be clicked, and the language is remembered
 await p.emulateMedia({reducedMotion:'no-preference'});await p.reload();await p.waitForSelector('#add:not([disabled])');assert.match(await p.innerText('#add'),/Nouvelle/);await add('me','Fusée','Jeux');await add('dad','Lune','Jeux');await click('#close');await p.waitForTimeout(2500);
-const a1=await p.evaluate(()=>graphAt('id1'));await p.waitForTimeout(700);const a2=await p.evaluate(()=>graphAt('id1'));assert(Math.hypot(a1[0]-a2[0],a1[1]-a2[1])>.5,'planets move');await p.mouse.move(...a2);await p.waitForTimeout(400);await p.mouse.click(...await p.evaluate(()=>graphAt('id1')));assert.match(await p.innerText('#panel h2'),/Fusée/);
-assert.deepEqual(errs,[]);await b.close();srv.close();console.log('ok');
+if(three){await p.waitForFunction(()=>window.graphAt);await p.waitForTimeout(2500);const a1=await p.evaluate(()=>graphAt('id1'));await p.waitForTimeout(700);const a2=await p.evaluate(()=>graphAt('id1'));assert(Math.hypot(a1[0]-a2[0],a1[1]-a2[1])>.5,'planets move');await p.mouse.move(...a2);await p.waitForTimeout(400);await p.mouse.click(...await p.evaluate(()=>graphAt('id1')));assert.match(await p.innerText('#panel h2'),/Fusée/)}
+assert.deepEqual(errs,[]);await b.close();srv.close();console.log('ok',three?'with 3D':'without 3D');
 })().catch(e=>{console.error(e);process.exit(1)});
